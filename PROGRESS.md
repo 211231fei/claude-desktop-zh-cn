@@ -19,3 +19,7 @@
 - [x] 新增 `localize-all.bat` / `restore-all.bat`，双击即可运行并绕过 PowerShell 执行策略。
 - [x] UAC 提权改为等待完成并回显 `workspace/last-run.log`，不再出现“点了没反应”。
 - [x] `repatch.ps1` 同步支持日志回显。
+
+## v1.1.2 隐藏窗口日志兼容
+
+- [x] `Start-Transcript` 失败时不再中断汉化，改为提示后继续执行。

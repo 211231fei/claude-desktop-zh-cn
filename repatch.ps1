@@ -98,7 +98,11 @@ if (-not $isAdmin) {
 
 if ($isAdmin -and $LogFile) {
   New-Item -ItemType Directory -Force -Path (Split-Path $LogFile -Parent) | Out-Null
-  Start-Transcript -Path $LogFile -Force | Out-Null
+  try {
+    Start-Transcript -Path $LogFile -Force | Out-Null
+  } catch {
+    Write-Step "日志记录不可用，继续执行：$($_.Exception.Message)"
+  }
 }
 
 $packageRoot = Find-PackageRoot
