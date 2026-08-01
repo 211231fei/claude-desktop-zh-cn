@@ -1,0 +1,14 @@
+{
+  "name": "claude-desktop-zh-cn",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Claude Desktop / Claude Code 中文语言包与多渠道打补丁工具",
+  "scripts": {
+    "validate": "node tools/validate.js",
+    "localize:win": "powershell -ExecutionPolicy Bypass -File localize.ps1",
+    "localize:mac": "bash localize.sh"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.2.10"
+  }
+}

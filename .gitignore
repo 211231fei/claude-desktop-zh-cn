@@ -2,6 +2,10 @@ translate.config.json
 workspace/backup/
 workspace/*.png
 workspace/gh-login*.log
+workspace/*.orig
+workspace/*.zip
+workspace/test-vscode/
+*.bak
 workspace/source/assets/
 dist/**/*.partial.json
 node_modules/

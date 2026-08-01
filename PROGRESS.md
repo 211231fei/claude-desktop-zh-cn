@@ -1,0 +1,15 @@
+# 项目进度
+
+## v1.0.0 已完成
+
+- 微软商店版 Claude Desktop `1.21459.3.0` 简体中文语言包已生成并验证生效。
+- 已开源到 `https://github.com/211231fei/claude-desktop-zh-cn`，Release `v1.0.0`。
+
+## v1.1.0 多渠道与 macOS 适配
+
+- [x] 统一的 Windows 渠道脚本 `localize.ps1`（桌面 MSIX、Squirrel asar、VS Code、CLI）。
+- [x] macOS/Linux 脚本 `localize.sh`（桌面 asar、VS Code、CLI；macOS 需实机验证）。
+- [x] VS Code 扩展清单汉化 `package.nls.zh-cn.json` 生成器，已应用到本机扩展。
+- [x] VS Code WebView 实验性文案补丁（带备份与语法校验），已应用到本机扩展。
+- [x] CLI 兼容启动器 `bin/claude-zh`。
+- [x] 更新 README、提交并发布 v1.1.0。
