@@ -5,6 +5,8 @@ workspace/gh-login*.log
 workspace/*.orig
 workspace/*.zip
 workspace/test-vscode/
+workspace/claude-desktop-zh-cn-*/
+workspace/source/
 workspace/last-run.log
 workspace/verify-*.json
 workspace/verify-error.txt
