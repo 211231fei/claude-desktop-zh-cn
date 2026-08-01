@@ -1,0 +1,11 @@
+{
+  "baseUrl": "https://api.openai.com/v1",
+  "apiKey": "",
+  "model": "gpt-4o-mini",
+  "batchSize": 40,
+  "concurrency": 4,
+  "maxRetries": 3,
+  "timeoutMs": 120000,
+  "jsonMode": true,
+  "maxTokens": 8192
+}

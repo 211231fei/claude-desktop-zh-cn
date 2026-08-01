@@ -1,0 +1,7 @@
+translate.config.json
+workspace/backup/
+workspace/*.png
+workspace/gh-login*.log
+workspace/source/assets/
+dist/**/*.partial.json
+node_modules/
