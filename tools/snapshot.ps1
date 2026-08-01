@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$PackageRoot = ''
 )
 
@@ -26,8 +26,27 @@ Copy-Bytes "$src\en-US.json" "$dst\en-US.json"
 Copy-Bytes "$src\ion-dist\i18n\en-US.json" "$dst\i18n\en-US.json"
 Copy-Bytes "$src\ion-dist\i18n\dynamic\en-US.json" "$dst\i18n-dynamic\en-US.json"
 
-$js = Get-ChildItem "$src\ion-dist\assets\v1" -Filter 'c6eedc03a-*.js' -ErrorAction SilentlyContinue |
-  Select-Object -First 1
+$js = $null
+foreach ($assetRoot in @("$src\ion-dist\assets\v1", "$src\ion-dist\assets")) {
+  if (-not (Test-Path $assetRoot)) {
+    continue
+  }
+  $js = Get-ChildItem $assetRoot -Recurse -Filter '*.js' -ErrorAction SilentlyContinue |
+    Where-Object {
+      try {
+        $text = [System.IO.File]::ReadAllText($_.FullName)
+        $text.Contains('k0=["en-US"') -or
+          $text.Contains('"en-US","de-DE","fr-FR","ko-KR","ja-JP"') -or
+          [regex]::IsMatch($text, '\["en-US"(?:,\s*"[^"]*")*\]')
+      } catch {
+        $false
+      }
+    } |
+    Select-Object -First 1
+  if ($js) {
+    break
+  }
+}
 if ($js) {
   Copy-Bytes $js.FullName "$dst\assets\$($js.Name)"
 }

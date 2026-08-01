@@ -30,10 +30,15 @@ if (text.includes(OLD)) {
 } else {
   const match = text.match(/k0=\[([^\]]*)\]/);
   if (!match) {
-    console.error('Could not find k0 locale array in JS file.');
-    process.exit(1);
-  }
-  if (!match[1].includes('"zh-CN"')) {
+    const generic = text.match(/\["en-US"(?:,"[^"]*")*\]/);
+    if (!generic) {
+      console.error('Could not find k0 locale array in JS file.');
+      process.exit(1);
+    }
+    if (!generic[0].includes('"zh-CN"')) {
+      text = text.replace(generic[0], generic[0].replace(/\]$/, ',"zh-CN"]'));
+    }
+  } else if (!match[1].includes('"zh-CN"')) {
     text = text.replace(/k0=\[([^\]]*)\]/, `k0=[$1,"zh-CN"]`);
   }
 }

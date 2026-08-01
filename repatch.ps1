@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$SourceDir = (Join-Path $PSScriptRoot 'dist'),
   [switch]$Restore,
   [switch]$SkipStop,
@@ -38,17 +38,31 @@ function Find-PackageRoot {
   return $package.FullName
 }
 
+function Test-LocaleJs([string]$path) {
+  try {
+    $text = [System.IO.File]::ReadAllText($path)
+    return $text.Contains('k0=["en-US"') -or
+      $text.Contains('"en-US","de-DE","fr-FR","ko-KR","ja-JP"') -or
+      [regex]::IsMatch($text, '\["en-US"(?:,\s*"[^"]*")*\]')
+  } catch {
+    return $false
+  }
+}
+
 function Find-Targets([string]$packageRoot) {
   $resources = Join-Path $packageRoot 'app\resources'
-  $js = Get-ChildItem "$resources\ion-dist\assets\v1" -Filter 'c6eedc03a-*.js' -ErrorAction SilentlyContinue |
-    Where-Object {
-      try {
-        [System.IO.File]::ReadAllText($_.FullName).Contains('k0=["en-US"')
-      } catch {
-        $false
-      }
-    } |
-    Select-Object -First 1
+  $js = $null
+  foreach ($assetRoot in @("$resources\ion-dist\assets\v1", "$resources\ion-dist\assets")) {
+    if (-not (Test-Path $assetRoot)) {
+      continue
+    }
+    $js = Get-ChildItem $assetRoot -Recurse -Filter '*.js' -ErrorAction SilentlyContinue |
+      Where-Object { Test-LocaleJs $_.FullName } |
+      Select-Object -First 1
+    if ($js) {
+      break
+    }
+  }
   return @{
     Resources = $resources
     Js = $js
@@ -114,7 +128,7 @@ if (-not (Test-Path "$resources\ion-dist\i18n")) {
   throw "Expected ion-dist/i18n under $resources"
 }
 if (-not $js) {
-  throw 'Could not find c6eedc03a-*.js in ion-dist/assets/v1'
+  Write-Step '未找到语言白名单 JS，继续复制语言文件；Web UI 可能仍显示英文。'
 }
 
 if (-not $SkipStop) {
@@ -134,9 +148,11 @@ $backupFiles = @(
   @{ Rel = 'resources\zh-CN.json'; Abs = "$resources\zh-CN.json" },
   @{ Rel = 'i18n\zh-CN.json'; Abs = "$resources\ion-dist\i18n\zh-CN.json" },
   @{ Rel = 'i18n\zh-CN.overrides.json'; Abs = "$resources\ion-dist\i18n\zh-CN.overrides.json" },
-  @{ Rel = 'i18n\dynamic\zh-CN.json'; Abs = "$resources\ion-dist\i18n\dynamic\zh-CN.json" },
-  @{ Rel = "assets\$($js.Name)"; Abs = $js.FullName }
+  @{ Rel = 'i18n\dynamic\zh-CN.json'; Abs = "$resources\ion-dist\i18n\dynamic\zh-CN.json" }
 )
+if ($js) {
+  $backupFiles += @{ Rel = "assets\$($js.Name)"; Abs = $js.FullName }
+}
 
 if ($Restore) {
   $latest = Get-ChildItem $backupRoot -Directory -ErrorAction SilentlyContinue |
@@ -188,10 +204,17 @@ foreach ($pair in $filePairs) {
   Write-Step "Copied $($pair.To)"
 }
 
-Write-Step "Patching k0 locale array: $($js.Name)"
-& node.exe (Join-Path $root 'tools\patch-k0.js') --file $js.FullName
-if ($LASTEXITCODE -ne 0) {
-  throw 'k0 patch failed'
+if ($js) {
+  Write-Step "Patching k0 locale array: $($js.Name)"
+  & node.exe (Join-Path $root 'tools\patch-k0.js') --file $js.FullName
+  if ($LASTEXITCODE -ne 0) {
+    throw 'k0 patch failed'
+  }
+
+  $jsText = [System.IO.File]::ReadAllText($js.FullName)
+  if (-not $jsText.Contains('"zh-CN"')) {
+    throw 'zh-CN was not found in k0 array after patching'
+  }
 }
 
 $verifyFiles = @(
@@ -205,11 +228,6 @@ foreach ($file in $verifyFiles) {
   if ($item.Length -eq 0) {
     throw "Patched file is empty: $file"
   }
-}
-
-$jsText = [System.IO.File]::ReadAllText($js.FullName)
-if (-not $jsText.Contains('"zh-CN"')) {
-  throw 'zh-CN was not found in k0 array after patching'
 }
 
 Write-Step 'Chinese language pack installed successfully.'

@@ -1,4 +1,4 @@
-param(
+﻿param(
   [ValidateSet('auto', 'desktop', 'vscode', 'cli', 'all')]
   [string]$Channel = 'auto',
   [string]$SourceDir = (Join-Path $PSScriptRoot 'dist'),

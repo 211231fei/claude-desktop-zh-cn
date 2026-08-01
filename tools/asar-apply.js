@@ -100,6 +100,13 @@ try {
       const file = path.join(assetsDir, name);
       let text = fs.readFileSync(file, 'utf8');
       if (!text.includes('k0=[')) {
+        const generic = text.match(/\["en-US"(?:,"[^"]*")*\]/);
+        if (generic && !generic[0].includes('"zh-CN"')) {
+          text = text.replace(generic[0], generic[0].replace(/\]$/, ',"zh-CN"]'));
+          fs.writeFileSync(file, text, 'utf8');
+          patched = true;
+          console.log(`Patched locale array in ${file}`);
+        }
         continue;
       }
       if (text.includes(newArray)) {
