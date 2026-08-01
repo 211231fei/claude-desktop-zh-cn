@@ -18,9 +18,19 @@
 
 解压 Release 后，以普通用户运行：
 
+```text
+双击 localize-all.bat
+```
+
+脚本会自己调用 PowerShell、绕过执行策略、请求一次 UAC 管理员权限，并把执行日志显示在窗口里。失败时窗口会停在当前页面，方便查看原因。
+
+也可以在 PowerShell 中手动执行：
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\localize.ps1 -Channel all
 ```
+
+回滚直接双击 `restore-all.bat`。
 
 常用参数：
 

@@ -6,7 +6,8 @@ param(
   [switch]$ExperimentalWebview,
   [switch]$SkipStop,
   [switch]$NoRelaunch,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [string]$LogFile = (Join-Path $PSScriptRoot 'workspace\last-run.log')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -189,18 +190,27 @@ function Invoke-Cli {
   Write-Step 'CLI 2.1.x has no built-in zh-CN locale resources; use bin\claude-zh.cmd as a future-proof launcher.'
 }
 
+$isAdminNow = Test-Admin
+if ($isAdminNow -and $LogFile) {
+  New-Item -ItemType Directory -Force -Path (Split-Path $LogFile -Parent) | Out-Null
+  Start-Transcript -Path $LogFile -Force | Out-Null
+}
+
+try {
+
 $needsAdmin = ($Channel -in @('auto', 'all', 'desktop')) -and -not $Restore -and -not $DryRun
-if ($needsAdmin -and -not (Test-Admin)) {
+if ($needsAdmin -and -not $isAdminNow) {
   if ($NoRelaunch) {
     throw 'Administrator privileges are required for the desktop channel.'
   }
-  Write-Step 'Requesting administrator privileges...'
+  Write-Step '正在请求管理员权限，请在 UAC 弹窗中点击“是”...'
   $relaunchArgs = @(
     '-NoProfile',
     '-ExecutionPolicy', 'Bypass',
     '-File', "`"$PSCommandPath`"",
     '-Channel', $Channel,
     '-SourceDir', "`"$SourceDir`"",
+    '-LogFile', "`"$LogFile`"",
     '-NoRelaunch'
   )
   if ($Restore) {
@@ -215,7 +225,20 @@ if ($needsAdmin -and -not (Test-Admin)) {
   if ($DryRun) {
     $relaunchArgs += '-DryRun'
   }
-  Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList $relaunchArgs
+  try {
+    $proc = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList $relaunchArgs -Wait -PassThru
+  } catch {
+    Write-Host "UAC 启动失败：$($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+  }
+  if (Test-Path $LogFile) {
+    Write-Step '管理员执行日志：'
+    Get-Content -LiteralPath $LogFile -Encoding UTF8 -Tail 30
+  }
+  Write-Step "管理员进程退出码：$($proc.ExitCode)"
+  if ($proc.ExitCode -ne 0) {
+    exit $proc.ExitCode
+  }
   exit 0
 }
 
@@ -234,3 +257,9 @@ foreach ($ch in $channels) {
 }
 
 Write-Step 'All requested channels processed.'
+
+} finally {
+  if ($isAdminNow -and $LogFile) {
+    Stop-Transcript -ErrorAction SilentlyContinue | Out-Null
+  }
+}

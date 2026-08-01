@@ -5,6 +5,7 @@ workspace/gh-login*.log
 workspace/*.orig
 workspace/*.zip
 workspace/test-vscode/
+workspace/last-run.log
 *.bak
 workspace/source/assets/
 dist/**/*.partial.json

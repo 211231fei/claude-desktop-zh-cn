@@ -13,3 +13,9 @@
 - [x] VS Code WebView 实验性文案补丁（带备份与语法校验），已应用到本机扩展。
 - [x] CLI 兼容启动器 `bin/claude-zh`。
 - [x] 更新 README、提交并发布 v1.1.0。
+
+## v1.1.1 一键启动与日志
+
+- [x] 新增 `localize-all.bat` / `restore-all.bat`，双击即可运行并绕过 PowerShell 执行策略。
+- [x] UAC 提权改为等待完成并回显 `workspace/last-run.log`，不再出现“点了没反应”。
+- [x] `repatch.ps1` 同步支持日志回显。
