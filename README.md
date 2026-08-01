@@ -32,6 +32,8 @@ powershell -ExecutionPolicy Bypass -File .\localize.ps1 -Channel all
 
 回滚直接双击 `restore-all.bat`。
 
+如果 Claude 更新后语言包键位变了，可双击 `update-language-pack.bat`：脚本会自动快照当前版本英文基线、用 `translate.config.json` 中的 DeepSeek 配置增量翻译缺失文案、校验后重新打补丁。
+
 常用参数：
 
 ```powershell

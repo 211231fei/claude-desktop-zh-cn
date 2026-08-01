@@ -32,8 +32,8 @@ if (text.includes(OLD)) {
   if (!match) {
     const generic = text.match(/\["en-US"(?:,"[^"]*")*\]/);
     if (!generic) {
-      console.error('Could not find k0 locale array in JS file.');
-      process.exit(1);
+      console.log('No locale array found; skipped.');
+      process.exit(0);
     }
     if (!generic[0].includes('"zh-CN"')) {
       text = text.replace(generic[0], generic[0].replace(/\]$/, ',"zh-CN"]'));

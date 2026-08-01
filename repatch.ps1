@@ -51,21 +51,20 @@ function Test-LocaleJs([string]$path) {
 
 function Find-Targets([string]$packageRoot) {
   $resources = Join-Path $packageRoot 'app\resources'
-  $js = $null
+  $jsFiles = @()
   foreach ($assetRoot in @("$resources\ion-dist\assets\v1", "$resources\ion-dist\assets")) {
     if (-not (Test-Path $assetRoot)) {
       continue
     }
-    $js = Get-ChildItem $assetRoot -Recurse -Filter '*.js' -ErrorAction SilentlyContinue |
-      Where-Object { Test-LocaleJs $_.FullName } |
-      Select-Object -First 1
-    if ($js) {
-      break
+    $found = @(Get-ChildItem $assetRoot -Recurse -Filter '*.js' -ErrorAction SilentlyContinue |
+      Where-Object { Test-LocaleJs $_.FullName })
+    if ($found) {
+      $jsFiles += $found
     }
   }
   return @{
     Resources = $resources
-    Js = $js
+    Js = @($jsFiles | Sort-Object FullName -Unique)
   }
 }
 
@@ -122,12 +121,12 @@ if ($isAdmin -and $LogFile) {
 $packageRoot = Find-PackageRoot
 $targets = Find-Targets $packageRoot
 $resources = $targets.Resources
-$js = $targets.Js
+$jsFiles = @($targets.Js)
 
 if (-not (Test-Path "$resources\ion-dist\i18n")) {
   throw "Expected ion-dist/i18n under $resources"
 }
-if (-not $js) {
+if ($jsFiles.Count -eq 0) {
   Write-Step '未找到语言白名单 JS，继续复制语言文件；Web UI 可能仍显示英文。'
 }
 
@@ -150,8 +149,9 @@ $backupFiles = @(
   @{ Rel = 'i18n\zh-CN.overrides.json'; Abs = "$resources\ion-dist\i18n\zh-CN.overrides.json" },
   @{ Rel = 'i18n\dynamic\zh-CN.json'; Abs = "$resources\ion-dist\i18n\dynamic\zh-CN.json" }
 )
-if ($js) {
-  $backupFiles += @{ Rel = "assets\$($js.Name)"; Abs = $js.FullName }
+for ($i = 0; $i -lt $jsFiles.Count; $i++) {
+  $file = $jsFiles[$i]
+  $backupFiles += @{ Rel = "assets\$i-$($file.Name)"; Abs = $file.FullName }
 }
 
 if ($Restore) {
@@ -204,14 +204,15 @@ foreach ($pair in $filePairs) {
   Write-Step "Copied $($pair.To)"
 }
 
-if ($js) {
-  Write-Step "Patching k0 locale array: $($js.Name)"
-  & node.exe (Join-Path $root 'tools\patch-k0.js') --file $js.FullName
+for ($i = 0; $i -lt $jsFiles.Count; $i++) {
+  $file = $jsFiles[$i]
+  Write-Step "Patching k0 locale array: $($file.Name)"
+  & node.exe (Join-Path $root 'tools\patch-k0.js') --file $file.FullName
   if ($LASTEXITCODE -ne 0) {
     throw 'k0 patch failed'
   }
 
-  $jsText = [System.IO.File]::ReadAllText($js.FullName)
+  $jsText = [System.IO.File]::ReadAllText($file.FullName)
   if (-not $jsText.Contains('"zh-CN"')) {
     throw 'zh-CN was not found in k0 array after patching'
   }

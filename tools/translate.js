@@ -206,9 +206,17 @@ async function translateJob(job) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
   const src = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
-  const partial = fs.existsSync(partialPath)
+  let partial = fs.existsSync(partialPath)
     ? JSON.parse(fs.readFileSync(partialPath, 'utf8'))
     : {};
+  if (Object.keys(partial).length === 0 && fs.existsSync(outPath)) {
+    partial = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+  }
+  for (const key of Object.keys(partial)) {
+    if (!(key in src)) {
+      delete partial[key];
+    }
+  }
   const keys = Object.keys(src);
   const pending = keys.filter(
     (key) => !(key in partial) || partial[key] == null || String(partial[key]).trim() === ''

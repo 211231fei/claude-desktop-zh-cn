@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+export LANG=zh_CN.UTF-8
+export LC_ALL=zh_CN.UTF-8
+export CLAUDE_CODE_LOCALE=zh-CN
+exec claude "$@"
